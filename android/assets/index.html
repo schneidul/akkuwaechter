@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Akkuwächter</title>
+<style>
+:root{--bg:#170b0e;--card:#24131a;--ink:#f6eaec;--mute:#b9a0a6;--line:#3a2229;--wine:#6d1a2a;--wine2:#8e2438;--hi:#ff5a5f;--mid:#f0a830;--lo:#8d767c;--pink:#ff9aa8}
+@media(prefers-color-scheme:light){:root{--bg:#fbf8f8;--card:#fff;--ink:#2a1015;--mute:#7d6066;--line:#eadfe1;--lo:#b9a7ab;--pink:#8e2438}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Roboto,sans-serif;overflow-x:hidden}
+.top{background:linear-gradient(165deg,var(--wine2),var(--wine) 55%,#4a0f1b);color:#fff;padding:18px 18px 16px}
+.top h1{font-size:14px;font-weight:600;margin:0 0 10px;opacity:.8}
+.bat{display:flex;gap:16px;align-items:center}
+.bat svg{width:110px;flex:none}
+.big{font-size:52px;font-weight:800;line-height:1}
+.sub{opacity:.88;font-size:14px;margin-top:4px}
+.est{font-size:17px;font-weight:700;margin-top:6px}
+.chart{margin-top:14px;height:84px;position:relative}
+.chart svg{position:absolute;inset:0;width:100%;height:100%}
+.chart .ax{position:absolute;bottom:-2px;font-size:11px;opacity:.7}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.meter .lab{display:flex;justify-content:space-between;font-size:13px;opacity:.9}
+.track{height:8px;border-radius:5px;background:#ffffff2e;overflow:hidden;margin-top:5px}
+.track i{display:block;height:100%;background:#fff;border-radius:5px;transition:width .5s}
+.wrap{padding:14px 14px 90px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.btn{font:700 15px system-ui,Roboto,sans-serif;min-height:46px;padding:0 14px;border-radius:12px;border:1.5px solid var(--wine2);background:var(--card);color:var(--pink)}
+.btn.solid{background:var(--wine);border-color:var(--wine);color:#fff}
+.btn:active{transform:scale(.98)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:none}
+.chips button{flex:none;font:600 14px system-ui,Roboto,sans-serif;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mute);min-height:44px}
+.chk input{width:20px;height:20px;accent-color:#8e2438}
+.list{display:grid;gap:8px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.r1{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center}
+.ic{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#fff;overflow:hidden}
+.ic img{width:42px;height:42px}
+.nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{color:var(--mute);font-size:13px}
+.lv{font-weight:800;font-size:13px;text-align:right}
+.t{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin:10px 0 8px}
+.t i{display:block;height:100%;border-radius:4px}
+.meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px}
+.meta b{color:var(--ink);font-weight:600}
+.r3{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap}
+.tag{font-size:12px;padding:3px 8px;border-radius:7px;background:#ff5a5f22;color:var(--hi);font-weight:600}
+.r3 .btn{min-height:40px;margin-left:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{font-size:20px;margin:0 0 6px}
+.card p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+.note{color:var(--mute);font-size:13px;margin-top:16px}
+.toast{position:fixed;left:14px;right:14px;bottom:20px;background:#2a1015;color:#fff;border:1px solid var(--wine2);border-radius:14px;padding:14px 16px;font-size:15px;box-shadow:0 8px 30px #0008;transform:translateY(140%);transition:transform .3s}
+.toast.on{transform:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top" id="top"><h1>Akkuwächter</h1><div class="empty" style="color:#fff">Lädt …</div></header>
+<main class="wrap">
+  <div id="perm"></div>
+  <div class="acts">
+    <button class="btn solid" id="clean">Hintergrund aufräumen</button>
+    <button class="btn" id="stats">Android-Akkustatistik</button>
+  </div>
+  <div class="chips" id="per"></div>
+  <div class="chips" id="sort"></div>
+  <label class="chk"><input type="checkbox" id="sys">Auch System-Apps zeigen</label>
+  <div class="list" id="list"><div class="empty">Apps werden gezählt …</div></div>
+  <p class="note">So geht „Beenden“: Die App-Info öffnet sich, dort tippst du auf „Beenden erzwingen“. Android erlaubt keiner App, andere Apps direkt zu beenden. „Hintergrund aufräumen“ räumt nur Apps weg, die gerade nicht sichtbar sind. Den genauen Akku-Anteil pro App zeigt dir nur die Android-Akkustatistik.</p>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = (n, d=0) => n.toLocaleString('de-DE', {minimumFractionDigits:d, maximumFractionDigits:d});
+const A = window.Android || null;
+const PER = [['today','Heute'],['24h','24 Std.'],['7d','7 Tage']];
+const SORT = [['act','Am aktivsten'],['bg','Im Hintergrund'],['data','Daten'],['size','Speicherplatz']];
+let st = {per:'today', sort:'act', sys:false, data:null, bat:null, hist:[]};
+try { Object.assign(st, JSON.parse(localStorage.getItem('aw') || '{}')); st.data = null; } catch(e) {}
+const save = () => { try { localStorage.setItem('aw', JSON.stringify({per:st.per, sort:st.sort, sys:st.sys})); } catch(e) {} };
+
+function dur(ms){ const m = Math.round(ms/60000); if (m < 1) return ms > 0 ? '< 1 Min.' : '0 Min.'; const h = Math.floor(m/60); return h ? `${h} Std.${m%60 ? ' ' + m%60 + ' Min.' : ''}` : `${m} Min.`; }
+function bytes(b){ if (b < 0) return '–'; if (b >= 1073741824) return nf(b/1073741824, 1) + ' GB'; if (b >= 1048576) return nf(b/1048576) + ' MB'; return nf(Math.max(0, b/1024)) + ' KB'; }
+function ago(t){ if (!t) return ''; const m = Math.round((Date.now() - t)/60000); if (m < 1) return 'gerade eben'; if (m < 60) return `vor ${m} Min.`; const h = Math.round(m/60); if (h < 24) return `vor ${h} Std.`; return `vor ${Math.round(h/24)} Tg.`; }
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 4200); }
+function hue(s){ let h = 0; for (const c of s) h = (h*31 + c.charCodeAt(0)) % 360; return h; }
+
+function estimate(){
+  const h = st.hist, b = st.bat; if (!b || b.pct < 0) return '';
+  if (b.status === 2) { if (b.chargeRemaining > 0) return `Voll in etwa ${dur(b.chargeRemaining)}`; return ''; }
+  if (b.status === 5) return 'Voll geladen';
+  let i = h.length - 1; while (i > 0 && !h[i-1][2] && !h[i][2] && h[i-1][1] >= h[i][1]) i--;
+  const a = h[i], z = h[h.length-1];
+  if (!a || !z || z[2]) return 'Restzeit: wird nach etwas Nutzung geschätzt';
+  const hrs = (z[0] - a[0]) / 3600000, drop = a[1] - z[1];
+  if (hrs < 0.5 || drop < 2) return 'Restzeit: wird nach etwas Nutzung geschätzt';
+  const rate = drop / hrs;
+  return `Hält noch etwa ${dur(b.pct / rate * 3600000)} · ${nf(rate, 1)} % pro Std.`;
+}
+
+function chart(){
+  const now = Date.now(), from = now - 24*3600000;
+  const pts = st.hist.filter(p => p[0] >= from);
+  if (st.bat && st.bat.pct >= 0) pts.push([now, st.bat.pct, st.bat.status === 2 ? 1 : 0]);
+  if (pts.length < 2) return `<div class="chart"><div class="sub" style="padding-top:28px">Der Verlauf füllt sich ab jetzt alle 15 Minuten.</div></div>`;
+  const W = 1000, H = 84, x = t => ((t - from) / (now - from) * W).toFixed(1), y = v => (H - 6 - v/100*(H-12)).toFixed(1);
+  let charge = '';
+  pts.forEach((p, k) => { if (p[2] && k < pts.length - 1) charge += `<rect x="${x(p[0])}" y="0" width="${Math.max(2, x(pts[k+1][0]) - x(p[0]))}" height="${H}" fill="#ffffff18"/>`; });
+  const line = pts.map(p => `${x(p[0])},${y(p[1])}`).join(' ');
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    ${[25,50,75].map(v => `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#ffffff22" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('')}
+    ${charge}<polygon points="${x(pts[0][0])},${H} ${line} ${x(now)},${H}" fill="#ffffff22"/>
+    <polyline points="${line}" fill="none" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+    <span class="ax" style="left:0">vor 24 Std.</span><span class="ax" style="right:0">jetzt</span></div>`;
+}
+
+function batterySvg(p, charging){
+  const w = 150 * Math.max(0, p) / 100, col = p <= 15 ? '#ff5a5f' : p <= 35 ? '#f0a830' : '#fff';
+  const bolt = charging ? '<path d="M98 20 72 58h20l-8 32 30-42H92z" fill="#6d1a2a" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>' : '';
+  return `<svg viewBox="0 0 190 110"><rect x="4" y="6" width="166" height="98" rx="16" fill="none" stroke="#fff" stroke-width="6"/><rect x="174" y="36" width="12" height="38" rx="4" fill="#fff"/><rect x="12" y="14" width="${w.toFixed(1)}" height="82" rx="9" fill="${col}"/>${bolt}</svg>`;
+}
+
+function renderTop(){
+  const b = st.bat; if (!b) return;
+  const status = {2:'lädt', 3:'entlädt sich', 4:'lädt nicht', 5:'voll geladen'}[b.status] || '';
+  const plug = {1:'Netzteil', 2:'USB', 4:'kabellos'}[b.plugged];
+  let cur = Math.abs(b.current || 0); if (cur >= 10000) cur = cur / 1000;
+  const bits = [status + (plug && b.status !== 3 ? ` (${plug})` : '')];
+  if (cur > 0 && b.status === 3) bits.push(`zieht gerade ${nf(cur)} mA`);
+  if (b.temp) bits.push(`${nf(b.temp, 1)} °C`);
+  if (b.saver) bits.push('Energiesparen an');
+  const memUsed = b.memTotal ? Math.round((1 - b.memAvail / b.memTotal) * 100) : 0;
+  const diskUsed = b.diskTotal ? Math.round((1 - b.diskFree / b.diskTotal) * 100) : 0;
+  $('#top').innerHTML = `<h1>Akkuwächter</h1>
+    <div class="bat">${batterySvg(b.pct, b.status === 2)}<div><div class="big">${b.pct >= 0 ? b.pct + ' %' : '–'}</div><div class="sub">${esc(bits.filter(Boolean).join(' · '))}</div></div></div>
+    <div class="est">${esc(estimate())}</div>${chart()}
+    <div class="meters"><div class="meter"><div class="lab"><span>Arbeitsspeicher</span><b>${memUsed} %</b></div><div class="track"><i style="width:${memUsed}%"></i></div><div class="sub">${bytes(b.memTotal - b.memAvail)} von ${bytes(b.memTotal)}</div></div>
+    <div class="meter"><div class="lab"><span>Speicherplatz</span><b>${diskUsed} %</b></div><div class="track"><i style="width:${diskUsed}%"></i></div><div class="sub">${bytes(b.diskFree)} frei</div></div></div>`;
+}
+
+function metric(a){ return st.sort === 'bg' ? a.fgs : st.sort === 'data' ? a.mob + a.wifi : st.sort === 'size' ? a.size : a.fg + a.fgs; }
+
+function renderChips(){
+  $('#per').innerHTML = PER.map(([v,l]) => `<button data-per="${v}" aria-pressed="${st.per === v}">${l}</button>`).join('');
+  $('#sort').innerHTML = SORT.map(([v,l]) => `<button data-sort="${v}" aria-pressed="${st.sort === v}">${l}</button>`).join('');
+  $('#sys').checked = st.sys;
+}
+
+function renderPerm(){
+  const ok = A ? A.hasUsage() : true;
+  $('#perm').innerHTML = ok ? '' : `<div class="card"><h2>Ein Schritt fehlt noch</h2><p>Damit der Akkuwächter sehen kann, welche Apps wie lange aktiv waren, wie viele Daten sie verbrauchen und wie viel Platz sie belegen, braucht er den „Nutzungsdatenzugriff“. Tippe auf den Knopf, such „Akkuwächter“ und schalte den Schalter ein.</p><button class="btn solid" id="grant" style="width:100%">Zugriff erlauben</button></div>`;
+}
+
+function renderList(){
+  const d = st.data; if (!d) return;
+  if (d.error) { $('#list').innerHTML = `<div class="empty">Fehler: ${esc(d.error)}</div>`; return; }
+  const apps = d.apps.slice().sort((a, b) => metric(b) - metric(a) || (b.fg + b.fgs) - (a.fg + a.fgs) || a.name.localeCompare(b.name));
+  const max = Math.max(1, ...apps.map(metric));
+  if (!apps.length) { $('#list').innerHTML = '<div class="empty">Keine Apps gefunden.</div>'; return; }
+  $('#list').innerHTML = apps.slice(0, 120).map(a => {
+    const v = metric(a), r = v / max;
+    const [lv, col] = !d.usage || v <= 0 ? ['', 'var(--lo)'] : r >= .5 ? ['hoch', 'var(--hi)'] : r >= .15 ? ['mittel', 'var(--mid)'] : ['gering', 'var(--lo)'];
+    const icon = a.icon ? `<img src="${esc(a.icon)}" alt="">` : esc(a.name.charAt(0).toUpperCase());
+    const meta = d.usage ? [
+      `<span><b>${dur(a.fg)}</b> geöffnet</span>`,
+      a.fgs > 0 ? `<span><b>${dur(a.fgs)}</b> im Hintergrund</span>` : '',
+      a.mob + a.wifi > 0 ? `<span><b>${bytes(a.mob + a.wifi)}</b> Daten${a.mob > 0 ? ` (${bytes(a.mob)} mobil)` : ''}</span>` : '',
+      a.size >= 0 ? `<span><b>${bytes(a.size)}</b> Platz</span>` : '',
+      a.last ? `<span>zuletzt ${ago(a.last)}</span>` : ''
+    ].join('') : '';
+    return `<div class="row"><div class="r1"><div class="ic" style="background:hsl(${hue(a.name)} 45% 38%)">${icon}</div>
+      <div class="nm"><b>${esc(a.name)}</b><small>${a.sys ? 'System-App' : 'App'}</small></div><div class="lv" style="color:${col}">${lv}</div></div>
+      ${d.usage ? `<div class="t"><i style="width:${Math.max(v > 0 ? 2 : 0, r*100)}%;background:${col}"></i></div>` : ''}
+      <div class="meta">${meta}</div>
+      <div class="r3">${a.unres ? '<span class="tag">darf unbegrenzt im Hintergrund</span>' : ''}
+      ${a.self ? '' : `<button class="btn" data-open="${esc(a.pkg)}">Beenden</button>`}</div></div>`;
+  }).join('');
+}
+
+function loadApps(){ if (!A) return; $('#list').innerHTML = '<div class="empty">Apps werden gezählt …</div>'; A.load(st.per, st.sys); }
+window.onApps = s => { try { st.data = JSON.parse(s); } catch(e) { st.data = {apps:[], error:String(e)}; } renderList(); };
+function refreshBattery(){ if (!A) return; try { st.bat = JSON.parse(A.battery()); st.hist = JSON.parse(A.history()); } catch(e) {} renderTop(); }
+window.onResumeApp = () => { refreshBattery(); renderPerm(); loadApps(); };
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.per) { st.per = t.dataset.per; save(); renderChips(); loadApps(); }
+  else if (t.dataset.sort) { st.sort = t.dataset.sort; save(); renderChips(); renderList(); }
+  else if (t.dataset.open) { A && A.openApp(t.dataset.open); setTimeout(() => toast('Tippe jetzt auf „Beenden erzwingen“ und bestätige mit OK.'), 300); }
+  else if (t.id === 'grant') A && A.openUsageSettings();
+  else if (t.id === 'clean') { const n = A ? A.cleanup() : 0; toast(`Erledigt: Hintergrund-Reste von ${n} Apps weggeräumt.`); setTimeout(refreshBattery, 800); }
+  else if (t.id === 'stats') A && A.openBatteryStats();
+});
+$('#sys').addEventListener('change', e => { st.sys = e.target.checked; save(); loadApps(); });
+
+renderChips(); renderPerm(); refreshBattery(); loadApps();
+setInterval(() => { if (document.visibilityState === 'visible') refreshBattery(); }, 10000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+name: Bauen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: Android-APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: APK bauen
+        run: |
+          set -e
+          SDK="$ANDROID_HOME"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          BT="$SDK/build-tools/34.0.0"
+          JAR="$SDK/platforms/android-34/android.jar"
+          sed -i "s/android:versionCode=\"1\"/android:versionCode=\"${GITHUB_RUN_NUMBER}\"/; s/android:versionName=\"1.0\"/android:versionName=\"1.0.${GITHUB_RUN_NUMBER}\"/" android/AndroidManifest.xml
+          mkdir -p build/classes build/gen build/dex
+          "$BT/aapt" package -f -m -J build/gen -M android/AndroidManifest.xml -S android/res -I "$JAR"
+          javac -nowarn -source 8 -target 8 -bootclasspath "$JAR" -d build/classes build/gen/de/akkuwaechter/app/R.java android/src/de/akkuwaechter/app/*.java
+          "$BT/d8" --release --min-api 23 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
+          "$BT/aapt" package -f -M android/AndroidManifest.xml -S android/res -A android/assets -I "$JAR" -F build/unsigned.apk
+          (cd build/dex && "$BT/aapt" add ../unsigned.apk classes.dex)
+          "$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
+          "$BT/apksigner" sign --ks android/akkuwaechter.jks --ks-pass pass:akkuwaechter --key-pass pass:akkuwaechter --out Akkuwaechter.apk build/aligned.apk
+          "$BT/apksigner" verify Akkuwaechter.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: Akkuwaechter.apk
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v1.0.${GITHUB_RUN_NUMBER}" \
+            --title "Akkuwächter 1.0.${GITHUB_RUN_NUMBER}" \
+            --notes "Android: Akkuwaechter.apk herunterladen und installieren." \
+            Akkuwaechter.apk
