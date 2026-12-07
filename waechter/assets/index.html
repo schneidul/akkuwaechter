@@ -143,10 +143,11 @@ function home(){
   $('#app').innerHTML = `<header class="top"><div><h1>Brieftaschen&shy;wächter</h1><p>Merkt, wenn jemand an deine Brieftasche geht – und schreibt die Uhrzeit auf.</p></div>${hero}</header>
   <main class="wrap">${lastWatchBanner()}
     <button class="btn solid big" id="go">Wache starten</button>
+    ${S.battOk === false ? `<div class="card"><h2>Damit er auch bei ausgeschaltetem Bildschirm aufpasst</h2><p>Erlaube einmal, dass Android den Wächter nicht schlafen legt. Sonst kann das Gerät ihn nach einiger Zeit stoppen.</p><button class="btn solid" id="batt" style="width:100%">Erlauben</button></div>` : ''}
     <div class="card"><h2>So legst du es hin</h2>
       <div class="ways"><div class="way">${wayA}<b>Brieftasche obendrauf</b>Handy oder Tablet flach hinlegen, Brieftasche auf den oberen Rand legen (dort sitzen die Sensoren).</div>
       <div class="way">${wayB}<b>Gerät obendrauf</b>Am empfindlichsten: Wer die Brieftasche bewegt, bewegt auch das Gerät.</div></div>
-      <p class="small" style="margin-top:10px">Am besten mit Ladekabel – der Bildschirm bleibt fast schwarz, aber an.</p></div>
+      <p class="small" style="margin-top:10px">Nach dem Start darfst du den Bildschirm ausschalten oder eine andere App öffnen – der Wächter passt weiter auf. Über Nacht am besten mit Ladekabel.</p></div>
     <div class="card"><h2>Einstellungen</h2>
       <div class="lab">Wenn jemand drangeht</div>
       <div class="chips" id="loud"><button data-v="1" aria-pressed="${ui.loud}">Laute Sirene</button><button data-v="0" aria-pressed="${!ui.loud}">Leise – nur aufschreiben</button></div>
@@ -178,7 +179,7 @@ function watchScreen(){
     draw(); tick = setInterval(draw, 250); return;
   }
   if (S.calibrating) { $('#app').innerHTML = `<div class="full" id="tap"><div class="msg">Messe die Ruhe … nicht mehr berühren.</div></div>`; return; }
-  $('#app').innerHTML = `<div class="full armed" id="tap"><div class="msg">Wache aktiv seit ${hm(S.armedSince).slice(0,5)} Uhr · zum Beenden tippen</div></div>`;
+  $('#app').innerHTML = `<div class="full armed" id="tap"><div class="msg">Wache aktiv seit ${hm(S.armedSince).slice(0,5)} Uhr · Bildschirm darf aus · zum Beenden tippen</div></div>`;
 }
 
 function askDisarm(cancelable = true){
@@ -209,6 +210,7 @@ document.addEventListener('click', e => {
   else if (b.id === 'gen') { ui.topic = 'waechter-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); home(); }
   else if (b.id === 'tpush') { ui.topic = $('#topic').value.trim(); if (ui.topic) { A.testPush(ui.topic); b.textContent = 'Gesendet ✓'; } }
   else if (b.id === 'tsir') A.testSiren();
+  else if (b.id === 'batt') A.fixBattery();
   else if (b.id === 'cpin') pinPad('Alte PIN', old => { if (!A.checkPin(old)) return 'Falsche PIN'; setTimeout(() => pinPad('Neue PIN', np => { A.setPin(old, np); return true; }, () => {}), 50); return true; }, () => {});
   else if (b.id === 'clr') pinPad('PIN zum Löschen', p => { if (!A.clearEvents(p)) return 'Falsche PIN'; home(); return true; }, () => {});
   else if (b.id === 'go') { ui.topic = ($('#topic')?.value || '').trim(); A.arm(ui.sens, ui.loud, ui.topic, ui.delay); }
