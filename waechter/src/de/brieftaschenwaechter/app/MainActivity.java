@@ -53,6 +53,14 @@ public class MainActivity extends Activity implements WatchService.Listener {
     protected void onResume() {
         super.onResume();
         WatchService.listener = this;
+        // Empfang nach Update oder wenn Android ihn beendet hat automatisch wieder einschalten
+        if (prefs.getBoolean("receiver", false) && ReceiverService.inst == null && prefs.getString("topic", "").trim().length() > 0) {
+            try {
+                Intent i = new Intent(this, ReceiverService.class);
+                i.putExtra("secret", prefs.getString("topic", ""));
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+            } catch (Exception ignored) { }
+        }
         onWatchState();
     }
 
