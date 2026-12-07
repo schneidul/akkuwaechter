@@ -7,6 +7,9 @@ import android.net.wifi.WifiManager;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
+import java.net.InterfaceAddress;
+import java.net.NetworkInterface;
+import java.util.Enumeration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,6 +45,18 @@ final class Lan {
                     targets.add(InetAddress.getByName("255.255.255.255"));
                     InetAddress sub = subnetBroadcast(c);
                     if (sub != null) targets.add(sub);
+                    // alle Netze des Geräts, auch der eigene Handy-Hotspot
+                    try {
+                        Enumeration<NetworkInterface> ifs = NetworkInterface.getNetworkInterfaces();
+                        while (ifs != null && ifs.hasMoreElements()) {
+                            NetworkInterface ni = ifs.nextElement();
+                            if (!ni.isUp() || ni.isLoopback()) continue;
+                            for (InterfaceAddress ia : ni.getInterfaceAddresses()) {
+                                InetAddress b = ia.getBroadcast();
+                                if (b != null && !targets.contains(b)) targets.add(b);
+                            }
+                        }
+                    } catch (Exception ignored) { }
                     for (int round = 0; round < 3; round++) {
                         for (InetAddress a : targets) {
                             try { sock.send(new DatagramPacket(data, data.length, a, port)); } catch (Exception ignored) { }
