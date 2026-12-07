@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Brieftaschenwächter</title>
+<style>
+:root{--bg:#120709;--card:#22111a;--ink:#f6eaec;--mute:#b9a0a6;--line:#3a2229;--wine:#6d1a2a;--wine2:#8e2438;--hi:#ff5a5f;--pink:#ff9aa8}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Roboto,sans-serif;overflow-x:hidden}
+.top{background:linear-gradient(165deg,var(--wine2),var(--wine) 55%,#4a0f1b);color:#fff;padding:22px 18px 18px;display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px;align-items:center}
+.top h1{font-size:26px;line-height:1.1;margin:0 0 6px}
+.top p{margin:0;opacity:.88;font-size:14px}
+.wrap{padding:16px 14px 40px;max-width:760px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h2{font-size:18px;margin:0 0 8px}
+.card p,.small{color:var(--mute);font-size:14px;margin:0 0 10px}
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.way{border:1px solid var(--line);border-radius:12px;padding:10px;font-size:14px}
+.way b{display:block;margin-bottom:4px}
+.way svg{width:100%;height:60px;display:block;margin-bottom:6px}
+.lab{font-size:14px;color:var(--mute);margin:12px 0 6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{flex:1 1 0;font:600 15px system-ui,Roboto,sans-serif;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:#00000033;color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--wine);border-color:var(--wine2);color:#fff}
+input[type=text]{width:100%;font:16px system-ui,Roboto,sans-serif;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:#00000033;color:var(--ink)}
+.btn{font:700 16px system-ui,Roboto,sans-serif;min-height:48px;padding:0 16px;border-radius:14px;border:1.5px solid var(--wine2);background:transparent;color:var(--pink)}
+.btn.solid{background:var(--wine);border-color:var(--wine2);color:#fff}
+.btn.big{width:100%;min-height:62px;font-size:20px;margin:6px 0 14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.row .btn{flex:1 1 140px}
+.sens{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mute)}
+.sens span{border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+.sens .no{opacity:.45;text-decoration:line-through}
+.log{display:grid;gap:6px}
+.ev{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;font-size:14px;padding:8px 10px;border-radius:10px;background:#00000033}
+.ev time{font-variant-numeric:tabular-nums;color:var(--mute)}
+.ev.alarm{background:#ff5a5f1f;color:#ffd0d3}
+.ev.alarm time{color:var(--hi);font-weight:700}
+.day{font-size:13px;font-weight:700;color:var(--mute);margin:10px 0 2px}
+.banner{border-radius:14px;padding:14px 16px;margin-bottom:12px;font-weight:600}
+.banner.ok{background:#1f3a2b;color:#c9f3d6}.banner.bad{background:#ff5a5f2a;color:#ffd0d3;border:1px solid var(--hi)}
+.full{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#000;color:#5a4a4e}
+.full .n{font-size:110px;font-weight:800;color:#8e2438;line-height:1}
+.full .msg{font-size:18px;color:#9b858b;max-width:420px;margin-top:10px}
+.full.armed{justify-content:flex-end;padding-bottom:40px}
+.full.armed .msg{font-size:13px;color:#3a2a2e}
+.full.alarm{background:#b3121c;color:#fff;animation:fl .6s steps(2) infinite}
+.full.alarm h2{font-size:64px;margin:0}
+@keyframes fl{50%{background:#5a0a10}}
+.pin{position:fixed;inset:0;background:#000e;display:flex;align-items:center;justify-content:center;z-index:9}
+.pin .box{width:min(340px,92vw);text-align:center}
+.pin h3{margin:0 0 14px;font-size:20px;color:#fff}
+.dots{display:flex;gap:14px;justify-content:center;margin-bottom:18px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--pink)}
+.dots i.f{background:var(--pink)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button{min-height:66px;border-radius:50%;aspect-ratio:1;max-width:80px;justify-self:center;width:100%;border:1px solid var(--line);background:#22111a;color:#fff;font:600 26px system-ui,Roboto,sans-serif}
+.keys button.t{border:0;background:none;font-size:15px;color:var(--mute)}
+.err{color:var(--hi);min-height:22px;margin-top:10px;font-size:14px}
+.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media(max-width:520px){.top{grid-template-columns:1fr 96px}.ways{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.full.alarm{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="pin"></div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const A = window.Android || {state:()=>JSON.stringify({hasPin:true,sens:1,loud:true,topic:'',delay:20,sensors:{acc:true,gyro:true,prox:false,light:true}}),events:()=>'[]',setPin:()=>true,checkPin:()=>true,arm:()=>{},disarm:()=>true,wake:()=>{},sleep:()=>{},clearEvents:()=>true,testSiren:()=>{},testPush:()=>{}};
+let S = JSON.parse(A.state());
+let ui = {sens:S.sens, loud:S.loud, delay:S.delay || 20, topic:S.topic || ''};
+let lastTrigger = null, tick = null;
+const hm = t => new Date(t).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+const day = t => new Date(t).toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'});
+
+/* ---------- PIN-Feld ---------- */
+function pinPad(title, onDone, onCancel){
+  let v = '';
+  const draw = (err) => {
+    $('#pin').innerHTML = `<div class="pin"><div class="box"><h3>${esc(title)}</h3><div class="dots" id="dots">${[0,1,2,3].map(i => `<i class="${i < v.length ? 'f' : ''}"></i>`).join('')}</div>
+      <div class="keys">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}">${n}</button>`).join('')}<button class="t" data-k="x">${onCancel ? 'Abbrechen' : ''}</button><button data-k="0">0</button><button class="t" data-k="b">Löschen</button></div>
+      <div class="err">${err ? esc(err) : ''}</div></div></div>`;
+  };
+  const close = () => { $('#pin').innerHTML = ''; $('#pin').onclick = null; };
+  draw();
+  $('#pin').onclick = e => {
+    const k = e.target.closest('button')?.dataset.k; if (k == null) return;
+    if (k === 'x') { if (onCancel) { close(); onCancel(); } return; }
+    if (k === 'b') { v = v.slice(0, -1); draw(); return; }
+    if (v.length < 4) v += k;
+    draw();
+    if (v.length === 4) setTimeout(() => {
+      const r = onDone(v);
+      if (r === true) close();
+      else { const msg = typeof r === 'string' ? r : 'Falsche PIN'; v = ''; draw(msg); $('#dots').classList.add('shake'); }
+    }, 120);
+  };
+}
+
+function setupPin(){
+  pinPad('Lege eine 4-stellige PIN fest', p1 => {
+    setTimeout(() => pinPad('PIN noch einmal eingeben', p2 => {
+      if (p1 !== p2) { setTimeout(setupPin, 50); return true; }
+      A.setPin('', p2); S = JSON.parse(A.state()); render(); return true;
+    }), 50);
+    return true;
+  });
+}
+
+/* ---------- Bilder ---------- */
+const wayA = `<svg viewBox="0 0 200 60"><rect x="30" y="34" width="140" height="16" rx="4" fill="#3a2229" stroke="#8e2438"/><rect x="62" y="16" width="76" height="20" rx="5" fill="#6d1a2a"/><rect x="118" y="21" width="24" height="10" rx="3" fill="#ff9aa8"/><text x="100" y="58" fill="#b9a0a6" font-size="9" text-anchor="middle">Brieftasche auf dem Gerät</text></svg>`;
+const wayB = `<svg viewBox="0 0 200 60"><rect x="50" y="32" width="100" height="18" rx="5" fill="#6d1a2a"/><rect x="40" y="18" width="120" height="14" rx="4" fill="#3a2229" stroke="#ff9aa8"/><text x="100" y="58" fill="#b9a0a6" font-size="9" text-anchor="middle">Gerät auf der Brieftasche</text></svg>`;
+const hero = `<svg viewBox="0 0 130 110" aria-hidden="true"><path d="M65 6 112 24 108 70 65 104 22 70 18 24Z" fill="#fff"/><rect x="38" y="44" width="54" height="34" rx="7" fill="#6d1a2a"/><rect x="70" y="52" width="26" height="18" rx="5" fill="#ffb3bd"/><circle cx="83" cy="61" r="3.5" fill="#6d1a2a"/></svg>`;
+
+/* ---------- Hauptseite ---------- */
+function logHtml(){
+  let ev = []; try { ev = JSON.parse(A.events()); } catch(e) {}
+  if (!ev.length) return '<p class="small">Noch keine Einträge. Hier steht später jede Wache und jeder Vorfall mit Uhrzeit.</p>';
+  ev.reverse(); let out = '', d = '';
+  for (const [t, type, text] of ev.slice(0, 80)) {
+    const dd = day(t); if (dd !== d) { out += `<div class="day">${esc(dd)}</div>`; d = dd; }
+    out += `<div class="ev ${type === 'alarm' ? 'alarm' : ''}"><time>${hm(t).slice(0,5)}</time><span>${type === 'alarm' ? '⚠︎ ' : ''}${esc(text)}</span></div>`;
+  }
+  return out;
+}
+
+function lastWatchBanner(){
+  let ev = []; try { ev = JSON.parse(A.events()); } catch(e) {}
+  const lastArm = ev.map(e => e[1]).lastIndexOf('arm'); if (lastArm < 0) return '';
+  const after = ev.slice(lastArm); const n = after.filter(e => e[1] === 'alarm').length;
+  if (!after.some(e => e[1] === 'disarm')) return '';
+  return n ? `<div class="banner bad">Während der letzten Wache gab es ${n} ${n === 1 ? 'Vorfall' : 'Vorfälle'} – erster um ${hm(after.find(e => e[1] === 'alarm')[0]).slice(0,5)} Uhr. Details unten.</div>`
+           : `<div class="banner ok">Letzte Wache: alles ruhig, niemand war an der Brieftasche.</div>`;
+}
+
+function home(){
+  const s = S.sensors || {};
+  const sn = [['acc','Bewegung'],['gyro','Drehung'],['prox','Näherung'],['light','Licht']].map(([k,l]) => `<span class="${s[k] ? '' : 'no'}">${l}</span>`).join('');
+  $('#app').innerHTML = `<header class="top"><div><h1>Brieftaschen&shy;wächter</h1><p>Merkt, wenn jemand an deine Brieftasche geht – und schreibt die Uhrzeit auf.</p></div>${hero}</header>
+  <main class="wrap">${lastWatchBanner()}
+    <button class="btn solid big" id="go">Wache starten</button>
+    <div class="card"><h2>So legst du es hin</h2>
+      <div class="ways"><div class="way">${wayA}<b>Brieftasche obendrauf</b>Handy oder Tablet flach hinlegen, Brieftasche auf den oberen Rand legen (dort sitzen die Sensoren).</div>
+      <div class="way">${wayB}<b>Gerät obendrauf</b>Am empfindlichsten: Wer die Brieftasche bewegt, bewegt auch das Gerät.</div></div>
+      <p class="small" style="margin-top:10px">Am besten mit Ladekabel – der Bildschirm bleibt fast schwarz, aber an.</p></div>
+    <div class="card"><h2>Einstellungen</h2>
+      <div class="lab">Wenn jemand drangeht</div>
+      <div class="chips" id="loud"><button data-v="1" aria-pressed="${ui.loud}">Laute Sirene</button><button data-v="0" aria-pressed="${!ui.loud}">Leise – nur aufschreiben</button></div>
+      <div class="lab">Empfindlichkeit</div>
+      <div class="chips" id="sens">${['Niedrig','Mittel','Hoch'].map((l,i) => `<button data-v="${i}" aria-pressed="${ui.sens === i}">${l}</button>`).join('')}</div>
+      <div class="lab">Zeit zum Hinlegen und Weggehen</div>
+      <div class="chips" id="delay">${[10,30,60].map(v => `<button data-v="${v}" aria-pressed="${ui.delay === v}">${v} Sek.</button>`).join('')}</div>
+      <div class="lab">Nachricht aufs Handy (freiwillig)</div>
+      <p class="small">Installiere auf dem Handy die kostenlose App „ntfy“ und abonniere dort genau dieses Geheimwort. Dann bekommst du sofort eine Meldung.</p>
+      <input type="text" id="topic" value="${esc(ui.topic)}" placeholder="z. B. waechter-k7f2q9" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <div class="row"><button class="btn" id="gen">Geheimwort erzeugen</button><button class="btn" id="tpush">Test-Nachricht</button></div>
+      <div class="row"><button class="btn" id="tsir">Sirene kurz testen</button><button class="btn" id="cpin">PIN ändern</button></div>
+      <div class="lab">Sensoren in diesem Gerät</div><div class="sens">${sn}</div></div>
+    <div class="card"><h2>Protokoll</h2><div class="log">${logHtml()}</div>
+      <div class="row"><button class="btn" id="clr">Protokoll löschen</button></div></div>
+  </main>`;
+}
+
+/* ---------- Wache-Bildschirme ---------- */
+function watchScreen(){
+  clearInterval(tick);
+  if (S.alarming) {
+    $('#app').innerHTML = `<div class="full alarm"><h2>ALARM</h2><div class="msg" style="color:#fff">${esc(lastTrigger ? lastTrigger.reason + ' · ' + hm(lastTrigger.t) : 'Jemand war an der Brieftasche')}</div></div>`;
+    askDisarm(false); return;
+  }
+  if (S.pending) {
+    const draw = () => { const s = Math.max(0, Math.ceil((S.armAt - Date.now()) / 1000)); const n = $('#cd'); if (n) n.textContent = s; };
+    $('#app').innerHTML = `<div class="full" id="tap"><div class="n" id="cd"></div><div class="msg">Leg jetzt die Brieftasche hin und geh weg. Danach misst das Gerät kurz die Ruhe.</div><div class="msg" style="font-size:13px;margin-top:30px">Tippen zum Abbrechen</div></div>`;
+    draw(); tick = setInterval(draw, 250); return;
+  }
+  if (S.calibrating) { $('#app').innerHTML = `<div class="full" id="tap"><div class="msg">Messe die Ruhe … nicht mehr berühren.</div></div>`; return; }
+  $('#app').innerHTML = `<div class="full armed" id="tap"><div class="msg">Wache aktiv seit ${hm(S.armedSince).slice(0,5)} Uhr · zum Beenden tippen</div></div>`;
+}
+
+function askDisarm(cancelable = true){
+  if ($('#pin').innerHTML) return;
+  A.wake();
+  pinPad(S.alarming ? 'PIN eingeben, um den Alarm zu stoppen' : 'PIN eingeben, um die Wache zu beenden',
+    p => A.disarm(p) ? true : 'Falsche PIN',
+    cancelable ? () => A.sleep() : null);
+}
+
+function render(){
+  if (!S.hasPin) { $('#app').innerHTML = `<header class="top"><div><h1>Brieftaschen&shy;wächter</h1><p>Zuerst eine PIN festlegen – nur damit lässt sich die Wache beenden.</p></div>${hero}</header>`; setupPin(); return; }
+  if (S.pending || S.calibrating || S.armed) watchScreen(); else { clearInterval(tick); home(); }
+}
+
+window.onState = s => { S = JSON.parse(s); if (!(S.pending || S.calibrating || S.armed)) $('#pin').innerHTML = ''; render(); };
+window.onTrigger = s => { lastTrigger = JSON.parse(s); };
+window.onBackWhileArmed = () => askDisarm(!S.alarming);
+
+document.addEventListener('click', e => {
+  if (e.target.closest('#pin')) return;
+  if (e.target.closest('#tap')) { askDisarm(true); return; }
+  const b = e.target.closest('button'); if (!b) return;
+  const grp = b.parentElement.id;
+  if (grp === 'loud') { ui.loud = b.dataset.v === '1'; home(); }
+  else if (grp === 'sens') { ui.sens = +b.dataset.v; home(); }
+  else if (grp === 'delay') { ui.delay = +b.dataset.v; home(); }
+  else if (b.id === 'gen') { ui.topic = 'waechter-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); home(); }
+  else if (b.id === 'tpush') { ui.topic = $('#topic').value.trim(); if (ui.topic) { A.testPush(ui.topic); b.textContent = 'Gesendet ✓'; } }
+  else if (b.id === 'tsir') A.testSiren();
+  else if (b.id === 'cpin') pinPad('Alte PIN', old => { if (!A.checkPin(old)) return 'Falsche PIN'; setTimeout(() => pinPad('Neue PIN', np => { A.setPin(old, np); return true; }, () => {}), 50); return true; }, () => {});
+  else if (b.id === 'clr') pinPad('PIN zum Löschen', p => { if (!A.clearEvents(p)) return 'Falsche PIN'; home(); return true; }, () => {});
+  else if (b.id === 'go') { ui.topic = ($('#topic')?.value || '').trim(); A.arm(ui.sens, ui.loud, ui.topic, ui.delay); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'topic') ui.topic = e.target.value.trim(); });
+
+render();
+}
+</script>
+</body>
+</html>
