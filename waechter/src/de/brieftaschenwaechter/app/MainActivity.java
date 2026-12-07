@@ -95,6 +95,7 @@ public class MainActivity extends Activity implements WatchService.Listener {
             o.put("topic", prefs.getString("topic", ""));
             o.put("delay", prefs.getInt("delay", 30));
             o.put("battOk", batteryOk());
+            o.put("receiver", ReceiverService.inst != null);
             JSONObject s = new JSONObject();
             s.put("acc", sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null);
             s.put("gyro", sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null);
@@ -227,6 +228,26 @@ public class MainActivity extends Activity implements WatchService.Listener {
         @JavascriptInterface
         public void testPush(String tp) {
             WatchService.push(MainActivity.this, tp, "Test: Der Brieftaschenwaechter kann dich benachrichtigen.");
+            Lan.send(MainActivity.this, tp, "test", "Die Verbindung klappt.");
+        }
+
+        @JavascriptInterface
+        public void startReceiver(String secret) {
+            prefs.edit().putString("topic", secret == null ? "" : secret.trim()).apply();
+            Intent i = new Intent(MainActivity.this, ReceiverService.class);
+            i.putExtra("secret", secret);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+        }
+
+        @JavascriptInterface
+        public void stopReceiver() {
+            ui.post(new Runnable() {
+                public void run() {
+                    ReceiverService r = ReceiverService.inst;
+                    if (r != null) r.shutdown();
+                    onWatchState();
+                }
+            });
         }
 
         @JavascriptInterface

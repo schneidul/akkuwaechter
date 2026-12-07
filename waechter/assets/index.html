@@ -155,12 +155,17 @@ function home(){
       <div class="chips" id="sens">${['Niedrig','Mittel','Hoch'].map((l,i) => `<button data-v="${i}" aria-pressed="${ui.sens === i}">${l}</button>`).join('')}</div>
       <div class="lab">Zeit zum Hinlegen und Weggehen</div>
       <div class="chips" id="delay">${[10,30,60].map(v => `<button data-v="${v}" aria-pressed="${ui.delay === v}">${v} Sek.</button>`).join('')}</div>
-      <div class="lab">Nachricht aufs Handy (freiwillig)</div>
-      <p class="small">Installiere auf dem Handy die kostenlose App „ntfy“ und abonniere dort genau dieses Geheimwort. Dann bekommst du sofort eine Meldung.</p>
+      <div class="lab">Geheimwort für Meldungen ans Handy</div>
+      <p class="small">Trag auf Tablet <b>und</b> Handy dasselbe Geheimwort ein. Auf dem Handy dann unten „Empfang einschalten“. Klappt im selben WLAN. Für unterwegs kannst du zusätzlich die App „ntfy“ mit demselben Wort abonnieren.</p>
       <input type="text" id="topic" value="${esc(ui.topic)}" placeholder="z. B. waechter-k7f2q9" autocapitalize="off" autocomplete="off" spellcheck="false">
       <div class="row"><button class="btn" id="gen">Geheimwort erzeugen</button><button class="btn" id="tpush">Test-Nachricht</button></div>
       <div class="row"><button class="btn" id="tsir">Sirene kurz testen</button><button class="btn" id="cpin">PIN ändern</button></div>
       <div class="lab">Sensoren in diesem Gerät</div><div class="sens">${sn}</div></div>
+    <div class="card"><h2>Dieses Gerät als Empfänger</h2>
+      <p>Auf dem <b>Handy</b> einschalten: Dann klingelt und vibriert es, sobald der Wächter auf dem Tablet etwas merkt.</p>
+      ${S.receiver ? `<div class="banner ok" style="margin:0 0 10px">Empfang aktiv – wartet auf Meldungen</div><button class="btn" id="rxoff" style="width:100%">Empfang ausschalten</button>`
+                   : `<button class="btn solid" id="rxon" style="width:100%">Empfang einschalten</button>`}
+    </div>
     <div class="card"><h2>Protokoll</h2><div class="log">${logHtml()}</div>
       <div class="row"><button class="btn" id="clr">Protokoll löschen</button></div></div>
   </main>`;
@@ -211,6 +216,8 @@ document.addEventListener('click', e => {
   else if (b.id === 'tpush') { ui.topic = $('#topic').value.trim(); if (ui.topic) { A.testPush(ui.topic); b.textContent = 'Gesendet ✓'; } }
   else if (b.id === 'tsir') A.testSiren();
   else if (b.id === 'batt') A.fixBattery();
+  else if (b.id === 'rxon') { ui.topic = ($('#topic')?.value || '').trim(); if (!ui.topic) { $('#topic').focus(); $('#topic').placeholder = 'Zuerst hier das Geheimwort eintragen'; return; } A.startReceiver(ui.topic); }
+  else if (b.id === 'rxoff') A.stopReceiver();
   else if (b.id === 'cpin') pinPad('Alte PIN', old => { if (!A.checkPin(old)) return 'Falsche PIN'; setTimeout(() => pinPad('Neue PIN', np => { A.setPin(old, np); return true; }, () => {}), 50); return true; }, () => {});
   else if (b.id === 'clr') pinPad('PIN zum Löschen', p => { if (!A.clearEvents(p)) return 'Falsche PIN'; home(); return true; }, () => {});
   else if (b.id === 'go') { ui.topic = ($('#topic')?.value || '').trim(); A.arm(ui.sens, ui.loud, ui.topic, ui.delay); }

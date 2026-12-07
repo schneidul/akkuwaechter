@@ -209,6 +209,7 @@ public class WatchService extends Service implements SensorEventListener {
         }
         String time = new SimpleDateFormat("HH:mm:ss", Locale.GERMANY).format(new Date(now));
         push(this, topic, "Achtung: " + reason + " um " + time + " Uhr");
+        Lan.send(this, topic, "alarm", reason);
         updateNotification();
         Listener l = listener;
         if (l != null) l.onWatchTrigger(now, reason);
