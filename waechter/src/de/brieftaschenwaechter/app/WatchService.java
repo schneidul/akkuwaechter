@@ -19,6 +19,9 @@ import android.os.Looper;
 import android.os.PowerManager;
 
 import java.io.OutputStream;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetSocketAddress;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -57,6 +60,9 @@ public class WatchService extends Service implements SensorEventListener {
     private boolean loud = true;
     private String topic = "";
     private String lastReason = "";
+    private volatile DatagramSocket cmdSock;
+    private volatile boolean cmdRunning;
+    private long lastCmdTs;
 
     private float[] avg, grav0;
     private float accNoise, gyroNoise, prox0 = -1, light0 = -1, lastProx = -1, lastLux = -1;
@@ -134,6 +140,7 @@ public class WatchService extends Service implements SensorEventListener {
         }
         if (!lock.isHeld()) lock.acquire();
         h.postDelayed(startCalibration, delay * 1000L);
+        if (!cmdRunning) listenForCommands();
         notifyState();
         return START_NOT_STICKY;
     }
@@ -216,8 +223,57 @@ public class WatchService extends Service implements SensorEventListener {
         notifyState();
     }
 
-    /** Beendet die Wache (die PIN prüft die Activity vorher). */
+    /** Wartet im WLAN auf "Wache beenden" vom Handy (mit Geheimwort und PIN). */
+    private void listenForCommands() {
+        cmdRunning = true;
+        new Thread(new Runnable() {
+            public void run() {
+                byte[] buf = new byte[512];
+                while (cmdRunning) {
+                    try {
+                        if (cmdSock == null || cmdSock.isClosed()) {
+                            DatagramSocket ds = new DatagramSocket(null);
+                            ds.setReuseAddress(true);
+                            ds.bind(new InetSocketAddress(Lan.CMD_PORT));
+                            cmdSock = ds;
+                        }
+                        DatagramPacket p = new DatagramPacket(buf, buf.length);
+                        cmdSock.receive(p);
+                        String[] f = new String(p.getData(), 0, p.getLength(), "UTF-8").split("\\|", 5);
+                        if (f.length < 5 || !Lan.MAGIC.equals(f[0]) || !"disarm".equals(f[3])) continue;
+                        String sec = Lan.clean(topic);
+                        if (sec.isEmpty() || !sec.equals(f[1])) continue;
+                        long ts = Long.parseLong(f[2]);
+                        if (ts == lastCmdTs) continue;
+                        lastCmdTs = ts;
+                        String pin = getSharedPreferences("waechter", MODE_PRIVATE).getString("pin", "");
+                        if (pin.length() > 0 && pin.equals(f[4])) {
+                            Lan.send(WatchService.this, sec, "off", "Wache am Tablet beendet");
+                            h.post(new Runnable() { public void run() { disarm(); } });
+                        } else {
+                            Store.log(WatchService.this, "info", "Fernabschaltung mit falscher PIN versucht");
+                            Lan.send(WatchService.this, sec, "wrongpin", "Falsche PIN – Wache läuft weiter");
+                        }
+                    } catch (Exception e) {
+                        if (!cmdRunning) break;
+                        try { if (cmdSock != null) cmdSock.close(); } catch (Exception ignored) { }
+                        cmdSock = null;
+                        try { Thread.sleep(2000); } catch (InterruptedException ignored) { }
+                    }
+                }
+            }
+        }).start();
+    }
+
+    private void stopCommands() {
+        cmdRunning = false;
+        try { if (cmdSock != null) cmdSock.close(); } catch (Exception ignored) { }
+        cmdSock = null;
+    }
+
+    /** Beendet die Wache (die PIN wird vorher geprüft). */
     void disarm() {
+        stopCommands();
         h.removeCallbacks(startCalibration);
         h.removeCallbacks(finishCalibration);
         boolean wasActive = armed || calibrating;
@@ -295,6 +351,7 @@ public class WatchService extends Service implements SensorEventListener {
 
     @Override
     public void onDestroy() {
+        stopCommands();
         sm.unregisterListener(this);
         if (siren != null) siren.stop();
         if (lock != null && lock.isHeld()) lock.release();

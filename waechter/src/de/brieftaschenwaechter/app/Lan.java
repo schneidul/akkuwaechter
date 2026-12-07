@@ -13,6 +13,7 @@ import java.util.List;
 /** Schickt Meldungen vom Wächter-Gerät per WLAN-Rundruf an das Handy im selben Netz. */
 final class Lan {
     static final int PORT = 47011;
+    static final int CMD_PORT = 47012;
     static final String MAGIC = "BTWAECHTER1";
 
     private Lan() { }
@@ -22,7 +23,11 @@ final class Lan {
     }
 
     /** kind: "alarm" oder "test" */
-    static void send(final Context c, final String secret, final String kind, final String text) {
+    static void send(Context c, String secret, String kind, String text) {
+        send(c, secret, kind, text, PORT);
+    }
+
+    static void send(final Context c, final String secret, final String kind, final String text, final int port) {
         final String s = clean(secret);
         if (s.isEmpty()) return;
         new Thread(new Runnable() {
@@ -39,7 +44,7 @@ final class Lan {
                     if (sub != null) targets.add(sub);
                     for (int round = 0; round < 3; round++) {
                         for (InetAddress a : targets) {
-                            try { sock.send(new DatagramPacket(data, data.length, a, PORT)); } catch (Exception ignored) { }
+                            try { sock.send(new DatagramPacket(data, data.length, a, port)); } catch (Exception ignored) { }
                         }
                         Thread.sleep(400);
                     }

@@ -117,9 +117,18 @@ public class ReceiverService extends Service {
         try { ts = Long.parseLong(p[2]); } catch (Exception e) { return; }
         if (ts == lastTs) return;
         lastTs = ts;
-        boolean test = "test".equals(p[3]);
+        String kind = p[3];
         String text = p[4];
         String hm = new SimpleDateFormat("HH:mm:ss", Locale.GERMANY).format(new Date(ts));
+        if ("off".equals(kind) || "wrongpin".equals(kind)) {
+            Store.log(this, "info", text);
+            NotificationManager q = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            q.notify(9, note(CH_ON, text, "um " + hm + " Uhr", true));
+            WatchService.Listener l0 = WatchService.listener;
+            if (l0 != null) l0.onWatchState();
+            return;
+        }
+        boolean test = "test".equals(kind);
         Store.log(this, test ? "info" : "alarm", (test ? "Test empfangen: " : "Meldung vom Wächter: ") + text);
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         nm.notify(alarmNo++, note(CH_ALARM, test ? "Test vom Wächter" : "Jemand ist an der Brieftasche!", text + " (" + hm + " Uhr)", true));
