@@ -12,8 +12,11 @@ import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
+import android.content.SharedPreferences;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 
 import java.net.DatagramPacket;
@@ -37,6 +40,25 @@ public class ReceiverService extends Service {
     private PowerManager.WakeLock wlock;
     private long lastTs = 0;
     private int alarmNo = 100;
+    private final Handler h = new Handler(Looper.getMainLooper());
+
+    /** Meldet, wenn das Tablet während einer Wache nichts mehr von sich hören lässt. */
+    private final Runnable watchdog = new Runnable() {
+        public void run() {
+            SharedPreferences p = getSharedPreferences("waechter", MODE_PRIVATE);
+            long ts = p.getLong("rs_ts", 0);
+            String st = p.getString("rs_state", "off");
+            if (ts > 0 && !"off".equals(st) && System.currentTimeMillis() - ts > 25L * 60 * 1000 && !p.getBoolean("rs_lost", false)) {
+                p.edit().putBoolean("rs_lost", true).apply();
+                Store.log(ReceiverService.this, "alarm", "Tablet meldet sich nicht mehr (Akku leer oder WLAN weg?)");
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                nm.notify(alarmNo++, note(CH_ALARM, "Tablet meldet sich nicht mehr", "Akku leer oder WLAN weg? Bitte nachsehen.", true));
+                WatchService.Listener l = WatchService.listener;
+                if (l != null) l.onWatchState();
+            }
+            h.postDelayed(this, 30000);
+        }
+    };
 
     @Override
     public void onCreate() {
@@ -76,6 +98,8 @@ public class ReceiverService extends Service {
             if (!wlock.isHeld()) wlock.acquire();
         } catch (Exception ignored) { }
         if (!running) startListening();
+        h.removeCallbacks(watchdog);
+        h.postDelayed(watchdog, 30000);
         getSharedPreferences("waechter", MODE_PRIVATE).edit().putBoolean("receiver", true).apply();
         WatchService.Listener l = WatchService.listener;
         if (l != null) l.onWatchState();
@@ -120,6 +144,31 @@ public class ReceiverService extends Service {
         String kind = p[3];
         String text = p[4];
         String hm = new SimpleDateFormat("HH:mm:ss", Locale.GERMANY).format(new Date(ts));
+        if ("status".equals(kind)) {
+            String[] f = text.split(";");
+            if (f.length >= 4) {
+                SharedPreferences sp = getSharedPreferences("waechter", MODE_PRIVATE);
+                boolean wasLost = sp.getBoolean("rs_lost", false);
+                sp.edit().putInt("rs_pct", parseInt(f[0])).putBoolean("rs_chg", "1".equals(f[1]))
+                        .putString("rs_state", f[2]).putInt("rs_ev", parseInt(f[3])).putLong("rs_ts", System.currentTimeMillis())
+                        .putBoolean("rs_lost", false).apply();
+                if (wasLost) Store.log(this, "info", "Tablet ist wieder da");
+                String label = "armed".equals(f[2]) ? "Wache aktiv" : "pending".equals(f[2]) ? "Wache startet" : "alarm".equals(f[2]) ? "ALARM" : "Wache beendet";
+                NotificationManager nm0 = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                nm0.notify(NOTE_ID, note(CH_ON, "Empfang aktiv", "Tablet: " + f[0] + " %" + ("1".equals(f[1]) ? " (lädt)" : "") + " · " + label, false));
+            }
+            WatchService.Listener l1 = WatchService.listener;
+            if (l1 != null) l1.onWatchState();
+            return;
+        }
+        if ("lowbat".equals(kind)) {
+            Store.log(this, "info", text);
+            NotificationManager nm1 = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            nm1.notify(alarmNo++, note(CH_ALARM, "Tablet-Akku fast leer", text, true));
+            WatchService.Listener l2 = WatchService.listener;
+            if (l2 != null) l2.onWatchState();
+            return;
+        }
         if ("off".equals(kind) || "wrongpin".equals(kind)) {
             Store.log(this, "info", text);
             NotificationManager q = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
@@ -155,7 +204,12 @@ public class ReceiverService extends Service {
         return b.build();
     }
 
+    private static int parseInt(String s) {
+        try { return Integer.parseInt(s.trim()); } catch (Exception e) { return -1; }
+    }
+
     void shutdown() {
+        h.removeCallbacks(watchdog);
         running = false;
         try { if (sock != null) sock.close(); } catch (Exception ignored) { }
         try { if (mlock != null && mlock.isHeld()) mlock.release(); } catch (Exception ignored) { }
@@ -169,6 +223,7 @@ public class ReceiverService extends Service {
 
     @Override
     public void onDestroy() {
+        h.removeCallbacks(watchdog);
         running = false;
         try { if (sock != null) sock.close(); } catch (Exception ignored) { }
         if (inst == this) inst = null;

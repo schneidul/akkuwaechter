@@ -96,6 +96,16 @@ public class MainActivity extends Activity implements WatchService.Listener {
             o.put("delay", prefs.getInt("delay", 30));
             o.put("battOk", batteryOk());
             o.put("receiver", ReceiverService.inst != null);
+            if (prefs.getLong("rs_ts", 0) > 0) {
+                JSONObject r = new JSONObject();
+                r.put("pct", prefs.getInt("rs_pct", -1));
+                r.put("chg", prefs.getBoolean("rs_chg", false));
+                r.put("state", prefs.getString("rs_state", "off"));
+                r.put("ev", prefs.getInt("rs_ev", 0));
+                r.put("ts", prefs.getLong("rs_ts", 0));
+                r.put("lost", prefs.getBoolean("rs_lost", false));
+                o.put("remote", r);
+            }
             JSONObject s = new JSONObject();
             s.put("acc", sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null);
             s.put("gyro", sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null);

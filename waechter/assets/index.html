@@ -58,6 +58,12 @@ input[type=text]{width:100%;font:16px system-ui,Roboto,sans-serif;min-height:46p
 .keys button{min-height:66px;border-radius:50%;aspect-ratio:1;max-width:80px;justify-self:center;width:100%;border:1px solid var(--line);background:#22111a;color:#fff;font:600 26px system-ui,Roboto,sans-serif}
 .keys button.t{border:0;background:none;font-size:15px;color:var(--mute)}
 .err{color:var(--hi);min-height:22px;margin-top:10px;font-size:14px}
+.tab{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:#00000033}
+.tab .l1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tab .pct{font-size:30px;font-weight:800}
+.tab .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 6px}
+.tab .bar i{display:block;height:100%;border-radius:6px}
+.tab.lost{border-color:var(--hi);background:#ff5a5f1f}
 .shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 @media(max-width:520px){.top{grid-template-columns:1fr 96px}.ways{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.full.alarm{animation:none}}
@@ -116,6 +122,20 @@ const wayA = `<svg viewBox="0 0 200 60"><rect x="30" y="34" width="140" height="
 const wayB = `<svg viewBox="0 0 200 60"><rect x="50" y="32" width="100" height="18" rx="5" fill="#6d1a2a"/><rect x="40" y="18" width="120" height="14" rx="4" fill="#3a2229" stroke="#ff9aa8"/><text x="100" y="58" fill="#b9a0a6" font-size="9" text-anchor="middle">Gerät auf der Brieftasche</text></svg>`;
 const hero = `<svg viewBox="0 0 130 110" aria-hidden="true"><path d="M65 6 112 24 108 70 65 104 22 70 18 24Z" fill="#fff"/><rect x="38" y="44" width="54" height="34" rx="7" fill="#6d1a2a"/><rect x="70" y="52" width="26" height="18" rx="5" fill="#ffb3bd"/><circle cx="83" cy="61" r="3.5" fill="#6d1a2a"/></svg>`;
 
+/* ---------- Tablet-Status (auf dem Handy) ---------- */
+function remoteHtml(){
+  const r = S.remote;
+  if (!r) return '<div class="tab"><div class="small" style="margin:0">Noch keine Meldung vom Tablet. Sobald dort eine Wache läuft, siehst du hier alle 10 Minuten seinen Akkustand.</div></div>';
+  const age = Date.now() - r.ts, mins = Math.round(age / 60000);
+  const st = {armed:'Wache aktiv', pending:'Wache startet', alarm:'ALARM', off:'Wache beendet'}[r.state] || r.state;
+  const lost = r.lost || (r.state !== 'off' && age > 25 * 60000);
+  const col = r.pct <= 15 ? 'var(--hi)' : r.pct <= 35 ? '#f0a830' : '#3fb37f';
+  return `<div class="tab ${lost ? 'lost' : ''}"><div class="l1"><b>Tablet</b><span class="small" style="margin:0">${mins < 1 ? 'gerade eben' : 'vor ' + mins + ' Min.'}</span></div>
+    <div class="l1"><span class="pct">${r.pct >= 0 ? r.pct + ' %' : '–'}</span><span>${r.chg ? '⚡ lädt' : 'Akku'}</span></div>
+    <div class="bar"><i style="width:${Math.max(0, r.pct)}%;background:${col}"></i></div>
+    <div class="small" style="margin:0">${lost ? '⚠︎ Meldet sich nicht mehr – Akku leer oder WLAN weg?' : esc(st) + (r.ev > 0 ? ' · ' + r.ev + (r.ev === 1 ? ' Vorfall' : ' Vorfälle') : '')}</div></div>`;
+}
+
 /* ---------- Hauptseite ---------- */
 function logHtml(){
   let ev = []; try { ev = JSON.parse(A.events()); } catch(e) {}
@@ -163,7 +183,7 @@ function home(){
       <div class="lab">Sensoren in diesem Gerät</div><div class="sens">${sn}</div></div>
     <div class="card"><h2>Dieses Gerät als Empfänger</h2>
       <p>Auf dem <b>Handy</b> einschalten: Dann klingelt und vibriert es, sobald der Wächter auf dem Tablet etwas merkt.</p>
-      ${S.receiver ? `<div class="banner ok" style="margin:0 0 10px">Empfang aktiv – wartet auf Meldungen</div>
+      ${S.receiver ? `<div class="banner ok" style="margin:0 0 10px">Empfang aktiv – wartet auf Meldungen</div><div id="remote">${remoteHtml()}</div>
          <button class="btn solid" id="rdis" style="width:100%;margin-bottom:8px">Wache am Tablet beenden</button>
          <p class="small">Tippe das, <b>bevor</b> du deine Geldbörse nimmst. Das Tablet bestätigt mit „Wache am Tablet beendet“.</p>
          <button class="btn" id="rxoff" style="width:100%">Empfang ausschalten</button>`
@@ -229,6 +249,11 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { if (e.target.id === 'topic') ui.topic = e.target.value.trim(); });
 
 render();
+setInterval(() => {
+  if (!S.receiver || S.pending || S.calibrating || S.armed) return;
+  try { S = JSON.parse(A.state()); } catch(e) { return; }
+  const el = document.getElementById('remote'); if (el) el.innerHTML = remoteHtml();
+}, 10000);
 }
 </script>
 </body>

@@ -7,7 +7,9 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
+import android.os.BatteryManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -63,6 +65,45 @@ public class WatchService extends Service implements SensorEventListener {
     private volatile DatagramSocket cmdSock;
     private volatile boolean cmdRunning;
     private long lastCmdTs;
+    private int lowWarned = 100;
+
+    /** Schickt alle 10 Minuten Akkustand und Zustand ans Handy / an den Mac. */
+    private final Runnable heartbeat = new Runnable() {
+        public void run() {
+            sendStatus();
+            h.postDelayed(this, 10L * 60 * 1000);
+        }
+    };
+
+    private void sendStatus() {
+        sendStatus(alarming ? "alarm" : armed ? "armed" : (pending || calibrating) ? "pending" : "off");
+    }
+
+    private void sendStatus(String state) {
+        int pct = -1;
+        boolean chg = false;
+        try {
+            Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (b != null) {
+                int lv = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), sc = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                int st = b.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                if (lv >= 0 && sc > 0) pct = Math.round(lv * 100f / sc);
+                chg = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
+                        || b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+            }
+        } catch (Exception ignored) { }
+        Lan.send(this, topic, "status", pct + ";" + (chg ? 1 : 0) + ";" + state + ";" + events);
+        if (chg) { lowWarned = 100; return; }
+        if (pct >= 0 && !"off".equals(state)) {
+            int lvl = pct <= 10 ? 10 : pct <= 20 ? 20 : 100;
+            if (lvl < lowWarned) {
+                lowWarned = lvl;
+                String msg = "Tablet-Akku nur noch " + pct + " % – bitte ans Ladekabel";
+                Lan.send(this, topic, "lowbat", msg);
+                push(this, topic, msg);
+            }
+        }
+    }
 
     private float[] avg, grav0;
     private float accNoise, gyroNoise, prox0 = -1, light0 = -1, lastProx = -1, lastLux = -1;
@@ -88,6 +129,7 @@ public class WatchService extends Service implements SensorEventListener {
             if (lastProx >= 0) prox0 = lastProx;
             if (lastLux >= 0) light0 = lastLux;
             Store.log(WatchService.this, "arm", "Wache gestartet");
+            sendStatus();
             updateNotification();
             notifyState();
         }
@@ -141,6 +183,8 @@ public class WatchService extends Service implements SensorEventListener {
         if (!lock.isHeld()) lock.acquire();
         h.postDelayed(startCalibration, delay * 1000L);
         if (!cmdRunning) listenForCommands();
+        h.removeCallbacks(heartbeat);
+        h.post(heartbeat);
         notifyState();
         return START_NOT_STICKY;
     }
@@ -218,6 +262,7 @@ public class WatchService extends Service implements SensorEventListener {
         push(this, topic, "Achtung: " + reason + " um " + time + " Uhr");
         Lan.send(this, topic, "alarm", reason);
         updateNotification();
+        sendStatus();
         Listener l = listener;
         if (l != null) l.onWatchTrigger(now, reason);
         notifyState();
@@ -274,6 +319,8 @@ public class WatchService extends Service implements SensorEventListener {
     /** Beendet die Wache (die PIN wird vorher geprüft). */
     void disarm() {
         stopCommands();
+        h.removeCallbacks(heartbeat);
+        sendStatus("off");
         h.removeCallbacks(startCalibration);
         h.removeCallbacks(finishCalibration);
         boolean wasActive = armed || calibrating;
@@ -352,6 +399,7 @@ public class WatchService extends Service implements SensorEventListener {
     @Override
     public void onDestroy() {
         stopCommands();
+        h.removeCallbacks(heartbeat);
         sm.unregisterListener(this);
         if (siren != null) siren.stop();
         if (lock != null && lock.isHeld()) lock.release();
