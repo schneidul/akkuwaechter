@@ -259,7 +259,7 @@ public class MainActivity extends Activity implements WatchService.Listener {
 
         @JavascriptInterface
         public void remoteDisarm(String pin) {
-            Lan.send(MainActivity.this, prefs.getString("topic", ""), "disarm", pin, Lan.CMD_PORT);
+            Lan.send(MainActivity.this, prefs.getString("topic", ""), "disarm", pin, Lan.CMD_PORT, prefs.getString("rs_ip", ""));
         }
 
         @JavascriptInterface

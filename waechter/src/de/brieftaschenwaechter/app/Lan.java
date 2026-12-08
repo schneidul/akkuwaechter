@@ -30,7 +30,12 @@ final class Lan {
         send(c, secret, kind, text, PORT);
     }
 
-    static void send(final Context c, final String secret, final String kind, final String text, final int port) {
+    static void send(Context c, String secret, String kind, String text, int port) {
+        send(c, secret, kind, text, port, null);
+    }
+
+    /** extraIp: zusätzlich direkt an diese Adresse schicken (z. B. das Tablet), falls bekannt. */
+    static void send(final Context c, final String secret, final String kind, final String text, final int port, final String extraIp) {
         final String s = clean(secret);
         if (s.isEmpty()) return;
         new Thread(new Runnable() {
@@ -42,6 +47,9 @@ final class Lan {
                     sock = new DatagramSocket();
                     sock.setBroadcast(true);
                     List<InetAddress> targets = new ArrayList<InetAddress>();
+                    if (extraIp != null && extraIp.length() > 0) {
+                        try { targets.add(InetAddress.getByName(extraIp)); } catch (Exception ignored) { }
+                    }
                     targets.add(InetAddress.getByName("255.255.255.255"));
                     InetAddress sub = subnetBroadcast(c);
                     if (sub != null) targets.add(sub);

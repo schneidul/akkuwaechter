@@ -56,6 +56,7 @@ public class WatchService extends Service implements SensorEventListener {
     private SensorManager sm;
     private PowerManager.WakeLock lock;
     private WifiManager.WifiLock wifiLock;
+    private WifiManager.MulticastLock mcLock;
     private PendingIntent kickPi;
     private Siren siren;
 
@@ -216,6 +217,11 @@ public class WatchService extends Service implements SensorEventListener {
                 wifiLock.setReferenceCounted(false);
             }
             if (!wifiLock.isHeld()) wifiLock.acquire();
+            if (mcLock == null) {
+                mcLock = wm.createMulticastLock("waechter:befehle");
+                mcLock.setReferenceCounted(false);
+            }
+            if (!mcLock.isHeld()) mcLock.acquire();
         } catch (Exception ignored) { }
         scheduleKick();
         h.postDelayed(startCalibration, delay * 1000L);
@@ -361,6 +367,7 @@ public class WatchService extends Service implements SensorEventListener {
         sendStatus("off");
         cancelKick();
         try { if (wifiLock != null && wifiLock.isHeld()) wifiLock.release(); } catch (Exception ignored) { }
+        try { if (mcLock != null && mcLock.isHeld()) mcLock.release(); } catch (Exception ignored) { }
         h.removeCallbacks(startCalibration);
         h.removeCallbacks(finishCalibration);
         boolean wasActive = armed || calibrating;
@@ -444,6 +451,7 @@ public class WatchService extends Service implements SensorEventListener {
         if (siren != null) siren.stop();
         if (lock != null && lock.isHeld()) lock.release();
         try { if (wifiLock != null && wifiLock.isHeld()) wifiLock.release(); } catch (Exception ignored) { }
+        try { if (mcLock != null && mcLock.isHeld()) mcLock.release(); } catch (Exception ignored) { }
         cancelKick();
         if (inst == this) inst = null;
         super.onDestroy();

@@ -125,7 +125,7 @@ public class ReceiverService extends Service {
                         }
                         DatagramPacket p = new DatagramPacket(buf, buf.length);
                         sock.receive(p);
-                        handle(new String(p.getData(), 0, p.getLength(), "UTF-8"));
+                        handle(new String(p.getData(), 0, p.getLength(), "UTF-8"), p.getAddress());
                     } catch (Exception e) {
                         if (!running) break;
                         try { if (sock != null) sock.close(); } catch (Exception ignored) { }
@@ -137,9 +137,10 @@ public class ReceiverService extends Service {
         }).start();
     }
 
-    private void handle(String msg) {
+    private void handle(String msg, java.net.InetAddress from) {
         String[] p = msg.split("\\|", 5);
         if (p.length < 5 || !Lan.MAGIC.equals(p[0]) || !p[1].equals(secret) || secret.isEmpty()) return;
+        if (from != null) getSharedPreferences("waechter", MODE_PRIVATE).edit().putString("rs_ip", from.getHostAddress()).apply();
         long ts;
         try { ts = Long.parseLong(p[2]); } catch (Exception e) { return; }
         if (ts == lastTs) return;
