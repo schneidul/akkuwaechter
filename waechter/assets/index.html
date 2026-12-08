@@ -167,7 +167,7 @@ function home(){
     <div class="card"><h2>So legst du es hin</h2>
       <div class="ways"><div class="way">${wayA}<b>Brieftasche obendrauf</b>Handy oder Tablet flach hinlegen, Brieftasche auf den oberen Rand legen (dort sitzen die Sensoren).</div>
       <div class="way">${wayB}<b>Gerät obendrauf</b>Am empfindlichsten: Wer die Brieftasche bewegt, bewegt auch das Gerät.</div></div>
-      <p class="small" style="margin-top:10px">Nach dem Start darfst du den Bildschirm ausschalten oder eine andere App öffnen – der Wächter passt weiter auf. Über Nacht am besten mit Ladekabel.</p></div>
+      <p class="small" style="margin-top:10px">Nach dem Start darfst du den Bildschirm ausschalten oder eine andere App öffnen – der Wächter passt weiter auf. <b>Über Nacht unbedingt mit Ladekabel</b> – ohne Kabel kann Android das Gerät in den Tiefschlaf schicken.</p></div>
     <div class="card"><h2>Einstellungen</h2>
       <div class="lab">Wenn jemand drangeht</div>
       <div class="chips" id="loud"><button data-v="1" aria-pressed="${ui.loud}">Laute Sirene</button><button data-v="0" aria-pressed="${!ui.loud}">Leise – nur aufschreiben</button></div>
@@ -244,7 +244,17 @@ document.addEventListener('click', e => {
   else if (b.id === 'rdis') pinPad('PIN des Tablets eingeben', p => { A.remoteDisarm(p); b.textContent = 'Gesendet – warte auf Bestätigung …'; setTimeout(home, 4000); return true; }, () => {});
   else if (b.id === 'cpin') pinPad('Alte PIN', old => { if (!A.checkPin(old)) return 'Falsche PIN'; setTimeout(() => pinPad('Neue PIN', np => { A.setPin(old, np); return true; }, () => {}), 50); return true; }, () => {});
   else if (b.id === 'clr') pinPad('PIN zum Löschen', p => { if (!A.clearEvents(p)) return 'Falsche PIN'; home(); return true; }, () => {});
-  else if (b.id === 'go') { ui.topic = ($('#topic')?.value || '').trim(); A.arm(ui.sens, ui.loud, ui.topic, ui.delay); }
+  else if (b.id === 'go') {
+    ui.topic = ($('#topic')?.value || '').trim();
+    if (S.battOk === false && !b.dataset.force) {
+      $('#pin').innerHTML = `<div class="pin"><div class="box card" style="text-align:left"><h2>Erst noch erlauben</h2><p>Ohne diese Erlaubnis schickt Android das Gerät nachts in den Tiefschlaf – dann merkt der Wächter nichts mehr. Mit Ladekabel ist es am sichersten.</p>
+        <div class="row"><button class="btn solid" id="batt2">Erlauben</button><button class="btn" id="force">Trotzdem starten</button></div></div></div>`;
+      $('#pin').onclick = ev => { const t = ev.target.closest('button'); if (!t) return; $('#pin').innerHTML = ''; $('#pin').onclick = null;
+        if (t.id === 'batt2') A.fixBattery(); else A.arm(ui.sens, ui.loud, ui.topic, ui.delay); };
+      return;
+    }
+    A.arm(ui.sens, ui.loud, ui.topic, ui.delay);
+  }
 });
 document.addEventListener('input', e => { if (e.target.id === 'topic') ui.topic = e.target.value.trim(); });
 

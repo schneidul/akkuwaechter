@@ -38,6 +38,7 @@ public class ReceiverService extends Service {
     private String secret = "";
     private WifiManager.MulticastLock mlock;
     private PowerManager.WakeLock wlock;
+    private WifiManager.WifiLock wifiLock;
     private long lastTs = 0;
     private int alarmNo = 100;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -91,6 +92,8 @@ public class ReceiverService extends Service {
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
             if (mlock == null) { mlock = wm.createMulticastLock("waechter:empfang"); mlock.setReferenceCounted(false); }
             if (!mlock.isHeld()) mlock.acquire();
+            if (wifiLock == null) { wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "waechter:empfang-wlan"); wifiLock.setReferenceCounted(false); }
+            if (!wifiLock.isHeld()) wifiLock.acquire();
         } catch (Exception ignored) { }
         try {
             PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
@@ -214,6 +217,7 @@ public class ReceiverService extends Service {
         try { if (sock != null) sock.close(); } catch (Exception ignored) { }
         try { if (mlock != null && mlock.isHeld()) mlock.release(); } catch (Exception ignored) { }
         try { if (wlock != null && wlock.isHeld()) wlock.release(); } catch (Exception ignored) { }
+        try { if (wifiLock != null && wifiLock.isHeld()) wifiLock.release(); } catch (Exception ignored) { }
         getSharedPreferences("waechter", MODE_PRIVATE).edit().putBoolean("receiver", false).apply();
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE); else stopForeground(true);
         stopSelf();

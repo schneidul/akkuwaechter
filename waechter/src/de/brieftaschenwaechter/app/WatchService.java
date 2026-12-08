@@ -19,6 +19,8 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.net.wifi.WifiManager;
+import android.app.AlarmManager;
 
 import java.io.OutputStream;
 import java.net.DatagramPacket;
@@ -53,6 +55,8 @@ public class WatchService extends Service implements SensorEventListener {
     private final Handler h = new Handler(Looper.getMainLooper());
     private SensorManager sm;
     private PowerManager.WakeLock lock;
+    private WifiManager.WifiLock wifiLock;
+    private PendingIntent kickPi;
     private Siren siren;
 
     volatile boolean pending, calibrating, armed, alarming;
@@ -74,6 +78,22 @@ public class WatchService extends Service implements SensorEventListener {
             h.postDelayed(this, 10L * 60 * 1000);
         }
     };
+
+    /** Weckt das Gerät auch im Tiefschlaf etwa alle 9 Minuten kurz auf (Lebenszeichen). */
+    private void scheduleKick() {
+        try {
+            AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            Intent i = new Intent(this, WatchService.class).setAction("KICK");
+            kickPi = PendingIntent.getService(this, 3, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + 9L * 60 * 1000, kickPi);
+        } catch (Exception ignored) { }
+    }
+
+    private void cancelKick() {
+        try {
+            if (kickPi != null) ((AlarmManager) getSystemService(Context.ALARM_SERVICE)).cancel(kickPi);
+        } catch (Exception ignored) { }
+    }
 
     private void sendStatus() {
         sendStatus(alarming ? "alarm" : armed ? "armed" : (pending || calibrating) ? "pending" : "off");
@@ -155,6 +175,14 @@ public class WatchService extends Service implements SensorEventListener {
             stopSelf();
             return START_NOT_STICKY;
         }
+        if ("KICK".equals(intent.getAction())) {
+            if (pending || calibrating || armed) {
+                if (armed) register();
+                sendStatus();
+                scheduleKick();
+            }
+            return START_NOT_STICKY;
+        }
         sens = Math.max(0, Math.min(2, intent.getIntExtra("sens", 1)));
         loud = intent.getBooleanExtra("loud", true);
         String tp = intent.getStringExtra("topic");
@@ -181,6 +209,15 @@ public class WatchService extends Service implements SensorEventListener {
             lock.setReferenceCounted(false);
         }
         if (!lock.isHeld()) lock.acquire();
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wifiLock == null) {
+                wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "waechter:wlan");
+                wifiLock.setReferenceCounted(false);
+            }
+            if (!wifiLock.isHeld()) wifiLock.acquire();
+        } catch (Exception ignored) { }
+        scheduleKick();
         h.postDelayed(startCalibration, delay * 1000L);
         if (!cmdRunning) listenForCommands();
         h.removeCallbacks(heartbeat);
@@ -191,7 +228,8 @@ public class WatchService extends Service implements SensorEventListener {
 
     private void register() {
         sm.unregisterListener(this);
-        Sensor acc = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        Sensor acc = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER, true);
+        if (acc == null) acc = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         Sensor gyro = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
         Sensor prox = sm.getDefaultSensor(Sensor.TYPE_PROXIMITY);
         Sensor light = sm.getDefaultSensor(Sensor.TYPE_LIGHT);
@@ -321,6 +359,8 @@ public class WatchService extends Service implements SensorEventListener {
         stopCommands();
         h.removeCallbacks(heartbeat);
         sendStatus("off");
+        cancelKick();
+        try { if (wifiLock != null && wifiLock.isHeld()) wifiLock.release(); } catch (Exception ignored) { }
         h.removeCallbacks(startCalibration);
         h.removeCallbacks(finishCalibration);
         boolean wasActive = armed || calibrating;
@@ -403,6 +443,8 @@ public class WatchService extends Service implements SensorEventListener {
         sm.unregisterListener(this);
         if (siren != null) siren.stop();
         if (lock != null && lock.isHeld()) lock.release();
+        try { if (wifiLock != null && wifiLock.isHeld()) wifiLock.release(); } catch (Exception ignored) { }
+        cancelKick();
         if (inst == this) inst = null;
         super.onDestroy();
     }
